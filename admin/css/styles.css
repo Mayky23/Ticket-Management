@@ -389,36 +389,35 @@ body {
 
 /* ===== MODAL ===== */
 .modal {
-    display: none;
-    position: fixed;
-    z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal::backdrop {
     background-color: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(5px);
-    overflow-y: auto;
 }
 
 .modal-content {
     background-color: white;
-    margin: 3% auto;
     padding: 30px;
-    border-radius: 20px;
-    width: 90%;
-    max-width: 800px;
-    max-height: 85vh;
-    overflow-y: auto;
     position: relative;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
 }
 
 .close {
     position: absolute;
     right: 20px;
     top: 20px;
-    color: #aaa;
+    background: none;
+    border: none;
+    line-height: 1;
+    color: #767676;
     font-size: 28px;
     font-weight: bold;
     cursor: pointer;
@@ -432,6 +431,7 @@ body {
 
 .modal-header {
     border-bottom: 1px solid #eee;
+    padding-right: 35px;
     padding-bottom: 15px;
     margin-bottom: 20px;
     display: flex;
@@ -475,7 +475,7 @@ body {
     margin-bottom: 15px;
 }
 
-.ticket-details label {
+.field-label {
     display: block;
     margin-bottom: 5px;
     font-weight: 600;
@@ -550,6 +550,45 @@ body {
     gap: 10px;
     margin-top: 30px;
     flex-wrap: wrap;
+}
+
+.check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.no-results {
+    padding: 20px;
+    text-align: center;
+    color: #666;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.btn-secondary {
+    align-self: flex-end;
+    background: #636e72;
+}
+
+.demo-note {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 14px;
+    color: white;
+}
+
+.demo-note button {
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 /* ===== RESPONSIVE ===== */
