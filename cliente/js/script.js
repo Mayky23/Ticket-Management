@@ -1,163 +1,129 @@
-document.addEventListener('DOMContentLoaded', function() {
-    // Simulación de base de datos en memoria
-    let tickets = [];
-    let ticketCounter = 1;
+document.addEventListener('DOMContentLoaded', () => {
+    const { STORAGE_KEY, STATUSES, PRIORITIES, CATEGORIES, createStore, escapeHtml, formatDate } = globalThis.Tickets;
+    const store = createStore(window.localStorage);
 
-    // Referencias DOM
-    const ticketForm = document.getElementById('ticketForm');
-    const searchBtn = document.getElementById('searchBtn');
+    const form = document.getElementById('ticketForm');
+    const formMessage = document.getElementById('formMessage');
+    const searchForm = document.getElementById('searchForm');
     const searchEmail = document.getElementById('searchEmail');
     const ticketsList = document.getElementById('ticketsList');
     const modal = document.getElementById('ticketModal');
-    const modalContent = document.getElementById('ticketDetails');
-    const closeModal = document.querySelector('.close');
+    const details = document.getElementById('ticketDetails');
     const currentUser = document.getElementById('currentUser');
 
-    // Event Listeners
-    ticketForm.addEventListener('submit', createTicket);
-    searchBtn.addEventListener('click', searchTickets);
-    closeModal.addEventListener('click', () => modal.style.display = 'none');
-    window.addEventListener('click', (e) => {
-        if (e.target === modal) modal.style.display = 'none';
+    let email = '';
+    let openTicket = null;
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+
+        try {
+            const ticket = store.create({ ...data, email: data.userEmail });
+            form.reset();
+            showMessage('success', `Ticket #IT-${ticket.id} creado. Puedes seguir su estado en "Mis tickets".`);
+            showTicketsOf(ticket.email);
+        } catch (error) {
+            showMessage('error', error.message);
+        }
     });
 
-    // Crear nuevo ticket
-    function createTicket(e) {
-        e.preventDefault();
-        
-        const formData = new FormData(ticketForm);
-        const userEmail = formData.get('userEmail');
-        
-        const ticketData = {
-            id: `TK${String(ticketCounter).padStart(3, '0')}`,
-            title: formData.get('title'),
-            category: formData.get('category'),
-            priority: formData.get('priority'),
-            status: 'abierto',
-            description: formData.get('description'),
-            userEmail: userEmail,
-            assignedTo: null,
-            createdDate: new Date().toISOString().split('T')[0],
-            updatedDate: new Date().toISOString().split('T')[0],
-            comments: []
-        };
+    searchForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        showTicketsOf(searchEmail.value);
+    });
 
-        tickets.push(ticketData);
-        ticketCounter++;
+    ticketsList.addEventListener('click', (event) => {
+        const item = event.target.closest('[data-id]');
+        if (item) {
+            openTicket = item.dataset.id;
+            renderDetails();
+            modal.showModal();
+        }
+    });
 
-        // Actualizar la interfaz
-        currentUser.textContent = userEmail;
-        searchEmail.value = userEmail;
-        
-        alert(`Ticket ${ticketData.id} creado exitosamente. Te notificaremos por email sobre las actualizaciones.`);
-        ticketForm.reset();
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal || event.target.closest('.close')) {
+            modal.close();
+        }
+    });
+    modal.addEventListener('close', () => { openTicket = null; });
+
+    // El panel de administración puede estar abierto en otra pestaña.
+    window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY) {
+            renderList();
+            renderDetails();
+        }
+    });
+
+    function showMessage(type, text) {
+        formMessage.className = `form-message ${type}`;
+        formMessage.textContent = text;
     }
 
-    // Buscar tickets por email
-    function searchTickets() {
-        const email = searchEmail.value.trim();
+    function showTicketsOf(value) {
+        email = value.trim().toLowerCase();
+        searchEmail.value = email;
+        currentUser.textContent = email || 'Invitado';
+        renderList();
+    }
+
+    function statusBadge(ticket) {
+        return `<span class="ticket-status status-${ticket.status}">${STATUSES[ticket.status]}</span>`;
+    }
+
+    function renderList() {
         if (!email) {
-            alert('Por favor ingresa tu email');
             return;
         }
 
-        currentUser.textContent = email;
-        const userTickets = tickets.filter(ticket => ticket.userEmail === email);
-        displayTickets(userTickets);
-    }
-
-    // Mostrar tickets
-    function displayTickets(userTickets) {        
-        if (userTickets.length === 0) {
-            ticketsList.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-inbox"></i>
+        const tickets = store.list({ email });
+        ticketsList.innerHTML = tickets.length === 0
+            ? `<div class="empty-state">
+                    <i class="fas fa-inbox" aria-hidden="true"></i>
                     <h3>No se encontraron tickets</h3>
-                    <p>No tienes tickets registrados con este email</p>
-                </div>
-            `;
+                    <p>No hay tickets registrados con este email.</p>
+                </div>`
+            : tickets.map((ticket) => `
+                <button type="button" class="ticket-item ${ticket.status}" data-id="${ticket.id}">
+                    <span class="ticket-header">
+                        <span class="ticket-id">#IT-${ticket.id}</span>
+                        ${statusBadge(ticket)}
+                    </span>
+                    <strong class="ticket-title">${escapeHtml(ticket.title)}</strong>
+                    <span class="ticket-summary">${escapeHtml(ticket.description)}</span>
+                    <span class="ticket-date"><i class="fas fa-calendar" aria-hidden="true"></i> ${formatDate(ticket.createdAt)}</span>
+                </button>`).join('');
+    }
+
+    function renderDetails() {
+        const ticket = openTicket && store.get(openTicket);
+        if (!ticket) {
             return;
         }
 
-        ticketsList.innerHTML = userTickets.map(ticket => `
-            <div class="ticket-item ${ticket.status}" onclick="showTicketDetails('${ticket.id}')">
-                <div class="ticket-header">
-                    <span class="ticket-id">#${ticket.id}</span>
-                    <span class="ticket-status status-${ticket.status}">${getStatusText(ticket.status)}</span>
-                </div>
-                <div class="ticket-content">
-                    <h4>${ticket.title}</h4>
-                    <p>${ticket.description.substring(0, 100)}${ticket.description.length > 100 ? '...' : ''}</p>
-                    <div class="ticket-meta">
-                        <span class="ticket-date">
-                            <i class="fas fa-calendar"></i> ${formatDate(ticket.createdDate)}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        `).join('');
-    }
+        // Los comentarios internos del equipo no se muestran al cliente.
+        const updates = ticket.comments.filter((comment) => comment.visible);
+        const field = (label, value) => `<div class="form-group"><span class="field-label">${label}</span><p>${value}</p></div>`;
 
-    // Mostrar detalles del ticket en modal
-    function showTicketDetails(ticketId) {
-        const ticket = tickets.find(t => t.id === ticketId);
-        if (!ticket) return;
-
-        modalContent.innerHTML = `
-            <h2>Ticket #${ticket.id}</h2>
-            <p><strong>Estado:</strong> <span class="ticket-status status-${ticket.status}">${getStatusText(ticket.status)}</span></p>
-            
-            <div class="ticket-details">
-                <div class="form-group">
-                    <label>Título</label>
-                    <p>${ticket.title}</p>
-                </div>
-                <div class="form-group">
-                    <label>Descripción</label>
-                    <p>${ticket.description}</p>
-                </div>
-                <div class="form-group">
-                    <label>Fecha de creación</label>
-                    <p>${formatDate(ticket.createdDate)}</p>
-                </div>
+        details.innerHTML = `
+            <h2 id="ticketModalTitle">Ticket #IT-${ticket.id} ${statusBadge(ticket)}</h2>
+            ${field('Título', escapeHtml(ticket.title))}
+            ${field('Descripción', escapeHtml(ticket.description))}
+            <div class="ticket-fields">
+                ${field('Categoría', CATEGORIES[ticket.category])}
+                ${field('Prioridad', PRIORITIES[ticket.priority])}
+                ${field('Creado', formatDate(ticket.createdAt, true))}
+                ${field('Última actualización', formatDate(ticket.updatedAt, true))}
             </div>
-            
-            ${ticket.comments.length > 0 ? `
-                <h3>Actualizaciones del Equipo</h3>
-                <div class="comments">
-                    ${ticket.comments.map(comment => `
-                        <div class="comment">
-                            <p><strong>${comment.author}</strong> <small>${comment.date}</small></p>
-                            <p>${comment.text}</p>
-                        </div>
-                    `).join('')}
-                </div>
-            ` : ''}
+            ${updates.length === 0 ? '' : `
+                <h3>Mensajes del equipo</h3>
+                ${updates.map((comment) => `
+                    <div class="comment">
+                        <p><strong>${escapeHtml(comment.author)}</strong> <small>${formatDate(comment.date, true)}</small></p>
+                        <p>${escapeHtml(comment.text)}</p>
+                    </div>`).join('')}`}
         `;
-
-        modal.style.display = 'block';
     }
-
-    // Funciones auxiliares
-    function getStatusText(status) {
-        const statusMap = {
-            'abierto': 'Abierto',
-            'en-proceso': 'En Proceso',
-            'resuelto': 'Resuelto',
-            'cerrado': 'Cerrado'
-        };
-        return statusMap[status] || status;
-    }
-
-    function formatDate(dateString) {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('es-ES', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-    }
-
-    // Hacer función accesible globalmente
-    window.showTicketDetails = showTicketDetails;
 });
