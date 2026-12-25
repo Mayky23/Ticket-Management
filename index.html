@@ -65,7 +65,14 @@
             padding: 2.5rem 2rem;
             transition: all 0.3s ease;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            cursor: pointer;
+            position: relative;
+        }
+
+        /* El enlace ocupa toda la tarjeta: también funciona con el teclado y el botón central. */
+        .option-card .btn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
         }
         
         .option-card:hover {
@@ -100,7 +107,6 @@
         
         .option-card .btn:hover {
             background: rgba(255, 255, 255, 0.3);
-            transform: translateY(-2px);
         }
         
         footer {
@@ -135,14 +141,14 @@
         </header>
         
         <div class="options">
-            <div class="option-card" onclick="window.location.href='admin/'">
+            <div class="option-card">
                 <i class="fas fa-user-shield"></i>
                 <h2>Panel de Administración</h2>
                 <p>Acceso para el equipo de soporte IT. Gestión y asignación de tickets.</p>
                 <a href="admin/" class="btn">Acceder como Admin</a>
             </div>
             
-            <div class="option-card" onclick="window.location.href='cliente/'">
+            <div class="option-card">
                 <i class="fas fa-user"></i>
                 <h2>Portal del Cliente</h2>
                 <p>Acceso para usuarios. Creación y seguimiento de tickets de soporte.</p>
